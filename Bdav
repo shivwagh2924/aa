@@ -1,0 +1,1015 @@
+//BDAV
+
+---------------------Hadoop-------------------------
+-mkdir: To create a directory.
+hadoop fs -mkdir /user/cloudera/thursday
+
+-touchz: It creates an empty file.
+hadoop fs -touchz /user/cloudera/thursday/sample.txt
+
+-CopyFromLocal: To copy files/folders from local file system to hdfs store.
+hadoop fs -copyFromLocal local.txt /user/cloudera/thursday
+
+- put
+hadoop fs -put /home/cloudera/putfile.txt /user/cloudera/thursday
+
+-CopyToLocal: To Copy files/folders from hdfs store to local file system.
+hadoop fs -copyToLocal /user/cloudera/sunio/cplocal.txt /home/cloudera/sunil
+
+- get
+hadoop fs -get /user/cloudera/sunio/getfile.txt /home/cloudera/sunil
+
+-moveFromLocal: This command will move file from local to hdfs.
+hadoop fs -moveFromLocal /home/cloudera/sunil/mvfromlocal.txt /user/cloudera/sunio
+
+- cp: This command is used to copy files within hdfs.
+hadoop fs -cp /user/cloudera/sunio/cplocal.txt /user/cloudera/sunio
+
+- rmr: This Command delete a file from HDFS recursively.
+hadoop fs -rmr /user/cloudera/thursday
+
+- du: It will give the size of each file in directory.
+hadoop fs -du /user/cloudera/sunio
+
+- dus: This command will give the total size of the directory/file.
+hadoop fs -dus /user/cloudera/sunio
+
+- stat: It will give the last modified time of directory or path.
+hadoop fs -stat /user/cloudera/sunio
+
+
+
+
+
+---------------------------Hive--------------------------------------
+- creating data in local system and loading it into hive table
+local> vim data.txt
+1001,aaa,10000
+1002,bbb,20000
+1003,ccc,30000
+1004,ddd,40000
+1005,eee,50000
+1006,fff,60000
+
+- create table in hive
+hive> create table employee(eid int, name String, salary String)
+    > row format delimited
+    > fields terminated by ','
+    > lines terminated by '\n'
+    > Stored as textfile;
+
+- load data in hive table
+load data local inpath '/home/cloudera/data.txt' overwrite into table employee;
+
+- show data
+hive> select * from employee;
+
+- rename table
+hive> alter table employee rename to emp;
+
+- change column datatype
+hive> alter table emp change salary salary double;
+
+- where clause
+hive> Select * from emp where salary > 10000;
+
+- order by clause
+hive> select * from emp order by salary;
+
+- group by clause
+hive> select salary, count(*) from emp group by salary;
+
+
+-------Joins in Hive
+local> cat customer.txt 
+11,Sunil,32,15000
+12,Sumeet,24,12000
+13,Sunio,22,25000
+14,Kumar,24,30000
+15,Shubham,25,25000
+
+local> cat order.txt 
+101,11,2345,Cash
+102,13,1150,Cash
+103,14,2410,Card
+104,15,1180,Card
+105,16,2309,Cash
+106,17,2900,Card
+
+- creating customer table in hive
+hive> create table customer(cust_id int, name String, age int, salary int)
+    > row format delimited
+    > fields terminated by ','
+    > lines terminated by '\n'
+    > Stored as textfile;
+
+- Loading data
+hive> load data local inpath '/home/cloudera/customer.txt' overwrite into table customer;
+
+- Creating order table
+hive> create table order(order_id int, customer_id int, amount int, payment String)
+    > row format delimited
+    > fields terminated by ','
+    > lines terminated by '\n'
+    > Stored as textfile;
+
+- Loading data
+hive> load data local inpath '/home/cloudera/order.txt' overwrite into table order;
+
+- show data
+hive> select * from order;
+hive> select * from customer;
+
+
+- Left outer join
+hive> select c.cust_id, c.name, c.age, c.salary, o.amount, o.payment from customer c Left outer join order o on (c.cust_id = o.customer_id);
+
+- Right Outer Join
+hive> select c.cust_id, c.name, c.age, c.salary, o.amount, o.payment from customer c Right outer join order o on (c.cust_id = o.customer_id);
+
+- Full Outer Join
+hive> select c.cust_id, c.name, c.age, c.salary, o.amount, o.payment from customer c Full outer join order o on (c.cust_id = o.customer_id);
+
+
+- min()
+hive> Select min(salary) from customer;
+
+- avg()
+hive> Select avg(salary) from customer;
+
+- max()
+hive> Select max(salary) from customer;
+
+- count()
+hive> Select count(*) from customer;
+
+-------------Partition------------
+- data in local file system
+local> cat partition.txt
+11,Reema,Delhi
+12,Seema,Mumbai
+13,Ankita,Gurugram
+14,Eva,Delhi
+15,Sneha,Mumbai
+16,Bhavna,Chennai
+17,Rekha,Delhi
+18,Sakshi,Gurugram
+19,VishnuPriya,Haryana
+20,Monika,Shimla
+
+- creating table
+hive> create table user (Sno int, Sname String, City String)
+    > row format delimited
+    > fields terminated by ','
+    > lines terminated by '\n'
+    > stored as textfile;
+
+- load data
+hive> load data local inpath '/home/cloudera/partition.txt' overwrite into table user;
+
+- show table
+hive> select * from user;
+
+- create partition table
+hive> create table user_partition (Sno int, Sname String)
+    > partitioned by (City String);
+
+- insert data in partition table
+hive> insert into table user_partition partition (City = 'Mumbai') select sno, sname from user where (City = 'Mumbai');
+
+- show data in partition
+hive> select * from user_partition;
+
+- show partitions
+hive> show partitions user_partition;
+
+
+----------------Buckets------------
+- data in local file system
+local> cat b.txt
+11,aaa,200
+12,bbb,200
+13,ccc,300
+14,ddd,200
+15,eee,100
+16,fff,700
+17,ggg,300
+
+- set these in hive
+hive> set hive.exec.dyanamic.partition=true;
+hive> set hive.exec.dyanamic.partition.mode=nonstrict;
+hive> set hive.enforce.bucketing=true;
+
+- create table in hive
+hive> create table test (uno int, uname String, amount int)
+    > row format delimited
+    > fields terminated by ','
+    > lines terminated by '\n'
+    > stored as textfile;
+
+- load data in table
+hive> load data local inpath '/home/cloudera/b.txt' overwrite into table test;
+
+- show table
+hive> select * from test;
+
+- create buckets
+hive> create table bk_test(uno int, uname String, amount int)
+    > clustered by (amount) into 3 buckets stored as textfile;
+
+- insert data into bucket table
+hive> insert into table bk_test select * from test;
+
+
+- Check buckets Path
+hive> show create table bk_test;
+
+- Show created buckets and display its data
+local> hadoop fs -ls hdfs://quickstart.cloudera:8020/user/hive/warehouse/bk_test
+local> hadoop fs -ls hdfs://quickstart.cloudera:8020/user/hive/warehouse/bk_test/000000_0
+local> hadoop fs -ls hdfs://quickstart.cloudera:8020/user/hive/warehouse/bk_test/000001_0
+local> hadoop fs -ls hdfs://quickstart.cloudera:8020/user/hive/warehouse/bk_test/000002_0
+
+------------internal/external table-------------
+
+- internal table
+- data in local terminal
+local> cat table.txt 
+101,aaa,Mumbai
+102,bbb,Delhi
+103,ccc,Mumbai
+104,ddd,Banglore
+105,eee,Chennai
+
+- creating table
+hive> create table internal_table(sno int, sname string, city string)
+    > row format delimited
+    > fields terminated by ','
+    > lines terminated by '\n'
+    > stored as textfile;
+
+- loading data
+hive> load data local inpath '/home/cloudera/table.txt' overwrite into table internal_table;
+
+- show data
+hive> select * from internal_table;
+
+- External table
+
+- data in local terminal
+local> cat ext.txt 
+111,Seema,Mumbai
+112,Reema,Delhi
+
+- creating table
+hive> create External table external_table(uno int, uname string, loc string)
+    > row format delimited
+    > fields terminated by','
+    > lines terminated by '\n'
+    > stored as textfile;
+
+- load data
+hive> load data local inpath '/home/cloudera/ext.txt' overwrite into table external_table;
+
+- location of table in hive
+hive> show create table internal_table;
+
+- Check location of table in local terminal
+local> hadoop fs -ls hdfs://quickstart.cloudera:8020/user/hive/warehouse
+
+
+- Drop internal and external table and check path in local terminal
+hive> drop table internal_table;
+hive> drop table external_table;
+
+- Check location of table in local terminal
+local> hadoop fs -ls hdfs://quickstart.cloudera:8020/user/hive/warehouse
+
+- When you drop the internal table, data will get deleted from HDFS cloud and hive table structure will also get deleted. 
+- When we drop the external table, the structure of the table will get deleted, but the data will remain in the hive warehouse.
+ 
+
+
+
+----------------------------- Pig -----------------------------
+- data in local terminal
+local> cat pigdata.txt 
+1,2,5
+2,1,4
+5,6,7 
+1,2,5
+4,8,9
+3,9,4
+
+- create directory and paste the file there 
+local> hadoop fs -mkdir /user/cloudera/monday
+local> hadoop fs -put pigdata.txt /user/cloudera/monday
+
+- Go to pig shell
+Grunt> pig / sh pig
+
+- Load data from hdfs to pig
+grunt> data = LOAD '/user/cloudera/monday/pigdata.txt' USING PigStorage(',') AS (A1:int, A2:int, A3:int);
+grunt> dump data;
+
+- Fetch only distinct data
+grunt> dist = DISTINCT data;
+grunt> dump dist;
+
+- Filter row end by 4
+grunt> ftr = FILTER data by A3==4;
+grunt> dump ftr;
+
+- Display first two columns
+grunt> final = FOREACH data generate A1, A2;
+grunt> dump final;
+
+- Create new file student.txt and put in hdfs
+- data in local terminal
+local> cat student.txt 
+Jhon,32,87
+Emma,34,85
+Tom,33,87
+Rohan,32,90
+Jerry,31,89
+Tom,34,95
+Tom,30,93
+Kajal,31,89
+Aliya,30,95
+
+local> hadoop fs -put student.txt /user/cloudera/monday
+
+- Load file in pig
+grunt> data2 = LOAD '/user/cloudera/monday/student.txt' USING PigStorage(',') AS (Sname:charArray, Age:int, Grade:int);
+grunt> dump data2;
+
+- Group by Name
+grunt> grpName = GROUP data2 by Sname;
+grunt> dump grpName;
+
+- Display only 3 records
+grunt> result = LIMIT data2 3;
+grunt> dump result;
+
+- Display Order by Grade
+grunt> ord = ORDER data2 by Grade;
+grunt> dump ord;
+
+- Display order by name
+grunt> name = ORDER data2 by Sname;
+grunt> dump name;
+
+- Order By name in desc
+grunt> name = ORDER data2 by Sname desc;
+grunt> dump name;
+
+- Order By name & age
+grunt> mul = ORDER data2 by Sname, Age;
+grunt> dump mul;
+
+- Average of Grade
+grunt> grp = GROUP data2 by Sname;
+grunt> gavg = FOREACH grp generate data2, AVG(data2.Grade);
+grunt> dump gavg;
+
+- Display Minimum of grade
+grunt> mingrade = FOREACH grp generate data2.Sname, MIN(data2.Grade);
+grunt> dump mingrade;
+
+- Display Maximum of grade
+grunt> maxgrade = FOREACH grp generate data2.Sname, MAX(data2.Grade);
+grunt> dump maxgrade;
+
+- Display size of each name
+grunt> dsize = FOREACH data2 generate SIZE(Sname);
+grunt> dump dsize;
+
+- Count by name
+grunt> dcount = FOREACH grp generate COUNT(data2);
+grunt> dump dcount;
+
+- Count by Grade
+grunt> grpGrade = GROUP data2 by Grade;
+grunt> dcount = FOREACH grpGrade generate COUNT(data2);
+grunt> dump dcount;
+
+
+- Cross Product of 2 matrix
+- create 2 matrix file in local terminal and paste the file in hadoop
+local> cat matA.txt
+4,5
+3,6
+local> cat matB.txt
+3,3,5
+2,6,9
+
+local> hadoop fs -put matA.txt /user/cloudera/monday
+local> hadoop fs -put matB.txt /user/cloudera/monday
+
+- Load file in pig
+grunt> ma = LOAD '/user/cloudera/monday/matA.txt' using PigStorage(',') AS (A1:int, A2:int);
+grunt> mb = LOAD '/user/cloudera/monday/matB.txt' using PigStorage(',') AS (A1:int, A2:int, A3:int);
+grunt> dump ma;
+grunt> dump mb;
+
+- perform cross product
+grunt> dcross = CROSS ma, mb;
+grunt> dump dcross;
+
+
+- Find Cube root
+- Create cube.txt file and paste in hadoop
+local> cat cube.txt 
+8
+27
+64
+125
+216
+343
+
+local> hadoop fs -put cube.txt /user/cloudera/monday
+
+- load data in pig
+grunt> cube = LOAD '/user/cloudera/monday/cube.txt' using PigStorage(',') AS (c1:int);
+grunt> dump cube;
+
+- find cube root
+grunt> cubert = FOREACH cube generate CBRT(c1);
+grunt> dump cubert;
+
+
+- Float value
+- create file and paste it in hadoop
+local> cat flt.txt 
+9.0
+6.7
+7.4
+3.7
+
+local> hadoop fs -put flt.txt /user/cloudera/monday
+
+- load data in pig
+grunt> flt = LOAD '/user/cloudera/monday/flt.txt' using PigStorage(',') AS (c1:charArray);
+grunt> dump flt;
+
+- round of
+grunt> rd = LOAD '/user/cloudera/monday/flt.txt' using PigStorage(',') AS (c1:double);
+grunt> dump rd;
+grunt> dround = FOREACH rd generate c1, ROUND(c1);
+grunt> dump dround;
+
+
+
+
+
+--------------------------- MongoDB ------------------------
+use <database name>
+show dbs
+db
+db.createCollection("Collection Name")
+show collections
+db.<CollectionName>.find({})
+db.Pract.insert({content})
+db.Pract.insertMany([{content},{content},{content}])
+db.Pract.find({sal:{$gt:<number>}})
+db.Pract.find({name:{$nin:["name1","name2"]}})
+db.Pract.find({sal:{$ne:25000}})
+db.Pract.update({"name": "Tom"},{$set:{"name": "Jerry"}})
+db.Pract.deleteOne({name: "<content>"})
+db.dropDatabase()
+db.Pract.drop()
+db.Pract.find().sort({sal:1})
+db.Pract.find().limit(2)
+db.Pract.aggregate([{$group{_id:"$region",age_s:{$sum:"$age"}}}])
+
+--------------------------- MapReduce ------------------------
+// Write a program in Map Reduce for Word Count operation
+import java.io.IOException;
+import java.util.StringTokenizer;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+public class WordCount
+{
+    public static class TokenizerMapper extends Mapper<Object, Text, Text, IntWritable>
+    {
+        private final static IntWritable one=new IntWritable(1);
+        private Text word=new Text();
+        public void map(Object key,Text Value,Context context)throws
+        IOException,InterruptedException
+        {
+            StringTokenizer itr=new StringTokenizer(Value.toString());
+            while(itr.hasMoreTokens())
+            {
+                word.set(itr.nextToken());
+                context.write(word, one);
+            }
+        }
+    }
+
+    public static class IntSumReducer extends Reducer<Text,IntWritable,Text,IntWritable>
+        {
+            private IntWritable result=new IntWritable();
+            public void reduce(Text key,Iterable<IntWritable>values,Context context)throws IOException,InterruptedException
+            {
+                int sum=0;
+                for(IntWritable val:values)
+                {
+                    sum=sum+val.get();
+                }
+                result.set(sum);
+                context.write(key, result);
+            }
+        }
+    public static void main(String[] args)throws Exception
+    {
+        Configuration conf=new Configuration();
+        Job job=Job.getInstance(conf,"word count");
+        job.setJarByClass(WordCount.class);
+        job.setMapperClass(TokenizerMapper.class);
+        job.setReducerClass(IntSumReducer.class);
+        job.setCombinerClass(IntSumReducer.class);
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(IntWritable.class);
+        FileInputFormat.addInputPath(job,new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+        System.exit(job.waitForCompletion(true)?0:1);
+    }
+}
+
+// Input File
+// cat word.txt
+// This is word count file
+// This is good file
+//
+// Output: hadoop jar WordCount.jar WordCount /idata/word.txt/output1.txt
+// hadoop fs -cat /output1/part-r-00000
+----------------------------------------------------
+// Write a MapReduce program for the Union operation.
+
+import java.io.*;
+import java.util.StringTokenizer;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.FileSystem;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.input.MultipleInputs;
+import org.apache.hadoop.mapreduce.lib.input.TextInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+import org.apache.hadoop.util.GenericOptionsParser;
+
+public class Union {
+
+    public static class MultipleMaps extends Mapper<LongWritable, Text, Text, IntWritable> {
+
+        private final static IntWritable one = new IntWritable(1);
+        private Text keyEmit = new Text();
+
+        public void map(LongWritable k, Text value, Context context)
+                throws IOException, InterruptedException {
+
+            StringTokenizer itr = new StringTokenizer(value.toString());
+
+            while (itr.hasMoreElements()) {
+                keyEmit.set(itr.nextToken());
+                context.write(keyEmit, one);
+            }
+        }
+    }
+
+    public static class MultipleReducer extends Reducer<Text, IntWritable, Text, IntWritable> {
+
+        private IntWritable result = new IntWritable();
+
+        public void reduce(Text key, Iterable<IntWritable> values, Context context)
+                throws IOException, InterruptedException {
+
+            int sum = 0;
+
+            for (IntWritable val : values) {
+                sum += val.get();
+            }
+
+            result.set(sum);
+            context.write(key, result);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+
+        if (args.length != 3) {
+            System.err.println("No of arguments should be 3");
+            System.exit(0);
+        }
+
+        Configuration c = new Configuration();
+        String[] files = new GenericOptionsParser(c, args).getRemainingArgs();
+
+        Path p1 = new Path(files[0]);
+        Path p2 = new Path(files[1]);
+        Path p3 = new Path(files[2]);
+
+        FileSystem fs = FileSystem.get(c);
+
+        if (fs.exists(p3)) {
+            fs.delete(p3, true);
+        }
+
+        Job job = Job.getInstance(c, "Union");
+        job.setJarByClass(Union.class);
+
+        MultipleInputs.addInputPath(job, p1, TextInputFormat.class, MultipleMaps.class);
+        MultipleInputs.addInputPath(job, p2, TextInputFormat.class, MultipleMaps.class);
+
+        job.setReducerClass(MultipleReducer.class);
+        job.setCombinerClass(MultipleReducer.class);
+
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(IntWritable.class);
+
+        FileOutputFormat.setOutputPath(job, p3);
+
+        boolean success = job.waitForCompletion(true);
+        System.exit(success ? 0 : 1);
+    }
+}
+
+
+//Input: cloudera$ cat setA.txt
+// aa bb cc dd
+//cloudera$ cat setB.txt
+// bb cc dd ee
+//
+//Output: hadoop jar Union.jar Union /user/cloudera/inputfile/SetA.txt /user/cloudera/inputfile/SetB.txt/output_union
+// hadoop fs -cat /output_union/part-r-00000
+
+----------------------------------------------------
+// Write a MapReduce program for the Intersection operation.
+
+import java.io.*;
+import java.util.StringTokenizer;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.fs.FileSystem;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapred.TextInputFormat;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.apache.hadoop.mapreduce.Reducer;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.input.MultipleInputs;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+import org.apache.hadoop.util.GenericOptionsParser;
+import org.apache.hadoop.util.Tool;
+import org.apache.hadoop.util.ToolRunner;
+
+public class Difference1 {
+
+    public static class MultipleMapA extends Mapper<LongWritable, Text, Text, Text> {
+
+        private Text keyEmit = new Text();
+        private Text valEmit = new Text("A");
+
+        public void map(LongWritable k, Text value, Context context)
+                throws IOException, InterruptedException {
+
+            StringTokenizer itr = new StringTokenizer(value.toString());
+
+            while (itr.hasMoreTokens()) {
+                keyEmit.set(itr.nextToken());
+                context.write(keyEmit, valEmit);
+            }
+        }
+    }
+
+    public static class MultipleMapB extends Mapper<LongWritable, Text, Text, Text> {
+
+        private Text keyEmit = new Text();
+        private Text valEmit = new Text("B");
+
+        public void map(LongWritable k, Text value, Context context)
+                throws IOException, InterruptedException {
+
+            StringTokenizer itr = new StringTokenizer(value.toString());
+
+            while (itr.hasMoreTokens()) {
+                keyEmit.set(itr.nextToken());
+                context.write(keyEmit, valEmit);
+            }
+        }
+    }
+
+    public static class MultipleReducer extends Reducer<Text, Text, Text, Text> {
+
+        private Text valEmit = new Text("");
+
+        public void Reduce(Text key, Iterable<Text> values, Context context)
+                throws IOException, InterruptedException {
+
+            boolean flag = true;
+
+            for (Text val : values) {
+                if (val.toString().contains("B")) {
+                    flag = false;
+                    break;
+                }
+            }
+
+            if (flag) {
+                context.write(key, valEmit);
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+
+        if (args.length != 3) {
+            System.err.println("No of arguments should be 3");
+            System.exit(0);
+        }
+
+        Configuration c = new Configuration();
+        String[] files = new GenericOptionsParser(c, args).getRemainingArgs();
+
+        Path p1 = new Path(files[0]);
+        Path p2 = new Path(files[1]);
+        Path p3 = new Path(files[2]);
+
+        FileSystem fs = FileSystem.get(c);
+
+        if (fs.exists(p3)) {
+            fs.delete(p3, true);
+        }
+
+        Job job = Job.getInstance(c, "Difference1");
+        job.setJarByClass(Difference1.class);
+
+        MultipleInputs.addInputPath(job, p1, TextInputFormat.class, MultipleMapA.class);
+        MultipleInputs.addInputPath(job, p2, TextInputFormat.class, MultipleMapB.class);
+
+        job.setReducerClass(MultipleReducer.class);
+
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(Text.class);
+
+        FileOutputFormat.setOutputPath(job, p3);
+
+        if (!job.waitForCompletion(true)) {
+            System.exit(1);
+        }
+    }
+}
+
+//Input: cloudera$ cat setA.txt
+// aa bb cc dd
+//cloudera$ cat setB.txt
+// bb cc dd ee
+//
+//Output: hadoop jar Difference1.jar Difference1 /user/cloudera/inputfile/setA.txt /user/cloudera/inputfile/setB.txt /output_diff1
+// hadoop fs -cat /output_diff1/part-r-00000
+
+----------------------------------------------------
+// Write a program in Map Reduce for Grouping and Aggregation.
+
+import java.io.IOException;
+import org.apache.hadoop.conf.*;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.*;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.*;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.input.TextInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+import org.apache.hadoop.mapreduce.lib.output.TextOutputFormat;
+
+public class AvgGroup {
+
+    public static class Mapavg extends Mapper<LongWritable, Text, Text, IntWritable> {
+
+        private Text gender = new Text();
+        private IntWritable age = new IntWritable();
+
+        public void map(LongWritable key, Text value, Context context)
+                throws IOException, InterruptedException {
+
+            String line = value.toString();
+            String str[] = line.split(",");
+
+            if (str.length > 6) {
+                gender.set(str[4]);
+
+                if (str[1].equals("0")) {
+                    if (str[5].matches("\\d+")) {
+                        int i = Integer.parseInt(str[5]);
+                        age.set(i);
+                    }
+                }
+            }
+
+            context.write(gender, age);
+        }
+    }
+
+    public static class Reduceavg extends Reducer<Text, IntWritable, Text, IntWritable> {
+
+        public void reduce(Text key, Iterable<IntWritable> values, Context context)
+                throws IOException, InterruptedException {
+
+            int sum = 0;
+            int l = 0;
+
+            for (IntWritable val : values) {
+                l += 1;
+                sum += val.get();
+            }
+
+            sum = sum / l;
+            context.write(key, new IntWritable(sum));
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+
+        Configuration conf = new Configuration();
+
+        Job job = Job.getInstance(conf, "AvgGroup");
+        job.setJarByClass(AvgGroup.class);
+
+        job.setMapOutputKeyClass(Text.class);
+        job.setMapOutputValueClass(IntWritable.class);
+
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(IntWritable.class);
+
+        job.setMapperClass(Mapavg.class);
+        job.setReducerClass(Reduceavg.class);
+        job.setCombinerClass(Reduceavg.class);
+
+        job.setInputFormatClass(TextInputFormat.class);
+        job.setOutputFormatClass(TextOutputFormat.class);
+
+        FileInputFormat.addInputPath(job, new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+
+        Path out = new Path(args[1]);
+        out.getFileSystem(conf).delete(out);
+
+        job.waitForCompletion(true);
+    }
+}
+
+
+// input file format: 1,0,0,0,Male,25,0
+// Output: hadoop fs jar AVG.jar AvgGroup /user/cloudera/inputfile/Titanic.txt /outputAvg
+// hadoop fs -cat /outputAvg/part-r-00000
+
+----------------------------------------------------
+// Write a program in MapReduce for Matrix Multiplication
+
+import java.io.IOException;
+import java.util.*;
+import org.apache.hadoop.conf.*;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.*;
+import org.apache.hadoop.mapreduce.*;
+import org.apache.hadoop.mapreduce.Reducer.Context;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.input.TextInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+import org.apache.hadoop.mapreduce.lib.output.TextOutputFormat;
+
+public class Matrix {
+
+    public static class MapM extends Mapper<LongWritable, Text, Text, Text> {
+
+        public void map(LongWritable key, Text value, Context context)
+                throws IOException, InterruptedException {
+
+            Configuration conf = context.getConfiguration();
+            int m = Integer.parseInt(conf.get("m"));
+            int p = Integer.parseInt(conf.get("p"));
+
+            String line = value.toString();
+            String[] indicesAndValue = line.split(",");
+
+            Text outputKey = new Text();
+            Text outputValue = new Text();
+
+            if (indicesAndValue[0].equals("M")) {
+                for (int k = 0; k < p; k++) {
+                    outputKey.set(indicesAndValue[1] + "," + k);
+                    outputValue.set(indicesAndValue[0] + "," + indicesAndValue[2]
+                            + "," + indicesAndValue[3]);
+                    context.write(outputKey, outputValue);
+                }
+            } else {
+                for (int i = 0; i < m; i++) {
+                    outputKey.set(i + "," + indicesAndValue[2]);
+                    outputValue.set("N," + indicesAndValue[1] + ","
+                            + indicesAndValue[3]);
+                    context.write(outputKey, outputValue);
+                }
+            }
+        }
+    }
+
+    public static class ReduceM extends Reducer<Text, Text, Text, Text> {
+
+        public void reduce(Text key, Iterable<Text> values, Context context)
+                throws IOException, InterruptedException {
+
+            String[] value;
+            HashMap<Integer, Float> hashA = new HashMap<Integer, Float>();
+            HashMap<Integer, Float> hashB = new HashMap<Integer, Float>();
+
+            for (Text val : values) {
+                value = val.toString().split(",");
+
+                if (value[0].equals("M")) {
+                    hashA.put(Integer.parseInt(value[1]), Float.parseFloat(value[2]));
+                } else {
+                    hashB.put(Integer.parseInt(value[1]), Float.parseFloat(value[2]));
+                }
+            }
+
+            int n = Integer.parseInt(context.getConfiguration().get("n"));
+            float result = 0.0f;
+            float m_ij;
+            float n_jk;
+
+            for (int j = 0; j < n; j++) {
+                m_ij = hashA.containsKey(j) ? hashA.get(j) : 0.0f;
+                n_jk = hashB.containsKey(j) ? hashB.get(j) : 0.0f;
+                result += m_ij * n_jk;
+            }
+
+            if (result != 0.0f) {
+                context.write(null, new Text(key.toString() + " "
+                        + Float.toString(result)));
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+
+        if (args.length != 2) {
+            System.err.println("use 2 arguments");
+            System.exit(2);
+        }
+
+        Configuration conf = new Configuration();
+        conf.set("m", "2");
+        conf.set("n", "3");
+        conf.set("p", "2");
+
+        @SuppressWarnings("depcretion")
+        Job job = new Job(conf, "Matrix");
+
+        job.setJarByClass(Matrix.class);
+
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(Text.class);
+
+        job.setMapperClass(MapM.class);
+        job.setReducerClass(ReduceM.class);
+
+        job.setInputFormatClass(TextInputFormat.class);
+        job.setOutputFormatClass(TextOutputFormat.class);
+
+        FileInputFormat.addInputPath(job, new Path(args[0]));
+        FileOutputFormat.setOutputPath(job, new Path(args[1]));
+
+        job.waitForCompletion(true);
+    }
+}
+
+
+// Input: cat final.txt
+// M,0,0,1
+// M,0,1,2
+// M,1,0,3
+// M,1,1,4
+// N,0,0,5
+// N,0,1,6
+// N,1,0,7
+// N,1,1,8
+// N,2,0,9
+// N,2,1,10
+// Output: hadoop jar Matrix.jar Matrix /user/cloudera/inputfile/final.txt /output_59
+// hadoop fs -cat /output_59/part-r-00000
+
+----------------------------------------------------
